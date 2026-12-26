@@ -9,25 +9,25 @@ const byId = <T extends HTMLElement>(id: string): T => {
 };
 
 const themeToggle = byId<HTMLButtonElement>("theme-toggle");
-const sunIcon = byId("icon-sun");
-const moonIcon = byId("icon-moon");
+const colorSchemeMeta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+if (!colorSchemeMeta) throw new Error('Missing meta[name="color-scheme"]');
 
-const showThemeIcon = (isDark: boolean) => {
-  sunIcon.hidden = !isDark;
-  moonIcon.hidden = isDark;
+const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+const isDark = () => {
+  const override = localStorage.getItem("color-scheme");
+  return override === null ? systemDark.matches : override === "dark";
 };
 
-const initialDark =
-  localStorage["theme"] === "dark" ||
-  (!("theme" in localStorage) && window.matchMedia("(prefers-color-scheme: dark)").matches);
-document.documentElement.classList.toggle("dark", initialDark);
-showThemeIcon(initialDark);
-
 themeToggle.addEventListener("click", () => {
-  const isDark = !document.documentElement.classList.contains("dark");
-  document.documentElement.classList.toggle("dark", isDark);
-  localStorage["theme"] = isDark ? "dark" : "light";
-  showThemeIcon(isDark);
+  const target = isDark() ? "light" : "dark";
+  const override = target === (systemDark.matches ? "dark" : "light") ? null : target;
+  if (override === null) localStorage.removeItem("color-scheme");
+  else localStorage.setItem("color-scheme", override);
+  colorSchemeMeta.content = override ?? "light dark";
+});
+
+window.addEventListener("storage", () => {
+  colorSchemeMeta.content = localStorage.getItem("color-scheme") ?? "light dark";
 });
 
 const scssInputs = [
@@ -64,9 +64,11 @@ const renderDiff = (css1: string, css2: string) => {
   diffEl.replaceChildren(
     ...parts.map((part) => {
       const span = document.createElement("span");
-      span.className = "diff__line";
-      if (part.added) span.style.color = "green";
-      else if (part.removed) span.style.color = "red";
+      span.className = part.added
+        ? "diff__line diff__line--added"
+        : part.removed
+          ? "diff__line diff__line--removed"
+          : "diff__line";
       span.textContent = part.value;
       return span;
     }),
