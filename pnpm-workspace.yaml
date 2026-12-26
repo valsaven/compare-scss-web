@@ -1,2 +1,4 @@
 allowBuilds:
   '@parcel/watcher@2.5.6': true
+overrides:
+  "vite>sass:peer": "^1.70.0 || ^2.0.0"
